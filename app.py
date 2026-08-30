@@ -218,40 +218,47 @@ def venta_multiple():
 def buscar():
 
     resultados = []
+    busqueda_realizada = False
 
     if request.method == 'POST':
 
-        nombre_buscado = request.form['nombre'].strip().lower()
+        numero_buscado = request.form['numero'].strip()
 
-        conexion = obtener_conexion()
+        try:
+            numero_buscado = int(numero_buscado)
 
-        cursor = conexion.cursor()
+            conexion = obtener_conexion()
+            cursor = conexion.cursor()
 
-        cursor.execute("""
-            SELECT *
-            FROM numeros
-            WHERE estado = 1
-            AND LOWER(nombre) LIKE ?
-        """, (f'%{nombre_buscado}%',))
+            cursor.execute("""
+                SELECT *
+                FROM numeros
+                WHERE numero = ?
+            """, (numero_buscado,))
 
-        registros = cursor.fetchall()
+            registro = cursor.fetchone()
 
-        conexion.close()
+            conexion.close()
 
-        for registro in registros:
+            if registro:
 
-            resultados.append({
-                "numero": str(registro["numero"]).zfill(3),
-                "nombre": registro["nombre"],
-                "telefono": registro["telefono"],
-                "correo": registro["correo"],
-                "pago": "Sí" if registro["pago"] == 1 else "No"
-            })
+                resultados.append({
+                    "numero": str(registro["numero"]).zfill(3),
+                    "nombre": registro["nombre"],
+                    "telefono": registro["telefono"],
+                    "correo": registro["correo"],
+                    "pago": "Sí" if registro["pago"] == 1 else "No"
+                })
+
+        except ValueError:
+            flash('❌ Número inválido.', 'danger')
+
+        busqueda_realizada = True
 
     return render_template(
         'buscar.html',
         resultados=resultados,
-        busqueda_realizada=request.method == 'POST'
+        busqueda_realizada=busqueda_realizada
     )
 
 @app.route('/anular', methods=['GET', 'POST'])
