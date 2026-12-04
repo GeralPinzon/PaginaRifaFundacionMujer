@@ -222,36 +222,44 @@ def buscar():
 
     if request.method == 'POST':
 
-        numero_buscado = request.form['numero'].strip()
+        busqueda = request.form['busqueda'].strip()
 
-        try:
-            numero_buscado = int(numero_buscado)
+        conexion = obtener_conexion()
+        cursor = conexion.cursor()
 
-            conexion = obtener_conexion()
-            cursor = conexion.cursor()
+        if busqueda.isdigit():
+
+            numero_buscado = int(busqueda)
 
             cursor.execute("""
                 SELECT *
                 FROM numeros
                 WHERE numero = ?
-            """, (numero_buscado,))
+                OR nombre LIKE ?
+                ORDER BY numero ASC
+            """, (numero_buscado, f'%{busqueda}%'))
 
-            registro = cursor.fetchone()
+        else:
 
-            conexion.close()
+            cursor.execute("""
+                SELECT *
+                FROM numeros
+                WHERE nombre LIKE ?
+                ORDER BY numero ASC
+            """, (f'%{busqueda}%',))
 
-            if registro:
+        registros = cursor.fetchall()
+        conexion.close()
 
-                resultados.append({
-                    "numero": str(registro["numero"]).zfill(3),
-                    "nombre": registro["nombre"],
-                    "telefono": registro["telefono"],
-                    "correo": registro["correo"],
-                    "pago": "Sí" if registro["pago"] == 1 else "No"
-                })
+        for registro in registros:
 
-        except ValueError:
-            flash('❌ Número inválido.', 'danger')
+            resultados.append({
+                "numero": str(registro["numero"]).zfill(3),
+                "nombre": registro["nombre"],
+                "telefono": registro["telefono"],
+                "correo": registro["correo"],
+                "pago": "Sí" if registro["pago"] == 1 else "No"
+            })
 
         busqueda_realizada = True
 
